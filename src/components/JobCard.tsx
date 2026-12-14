@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Job } from "@/types/job"; // optional, if you have a Job type
+import { Job } from "@/types/job";
+import { jobPath } from "@/lib/jobSlug";
 
 interface JobCardProps {
   job: Job;
@@ -7,7 +8,7 @@ interface JobCardProps {
 
 export default function JobCard({ job }: JobCardProps) {
   return (
-    <Link href={`/jobs/${job.id}`} style={{ textDecoration: "none" }}>
+    <Link href={jobPath(job)} style={{ textDecoration: "none" }}>
       <div
         style={{
           border: "1px solid #ccc",

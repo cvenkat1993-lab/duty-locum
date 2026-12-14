@@ -4,6 +4,7 @@
 import { adminDb } from "@/lib/firebase-admin";
 import { Metadata } from "next";
 import BrowseJobsClient from "./BrowseJobsClient";
+import { jobPath } from "@/lib/jobSlug";
 
 export const dynamic = 'force-dynamic';
 
@@ -60,7 +61,7 @@ export default async function BrowseJobsPage() {
         <ul>
           {jobs.slice(0, 100).map((job: any) => (
             <li key={job.id}>
-              <a href={`/jobs/${job.id}`}>
+              <a href={jobPath(job)}>
                 {job.title} at {job.hospitalName}
                 {job.department ? ` — ${job.department}` : ""}
                 {job.workType ? ` | ${job.workType}` : ""}

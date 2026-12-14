@@ -18,6 +18,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import Link from "next/link";
+import { jobPath } from "@/lib/jobSlug";
 import MapPinButton from "@/components/MapPinButton";
 import PostedByBadge from "@/components/PostedByBadge";
 
@@ -314,7 +315,7 @@ export default async function CityJobsPage({ params }: Props) {
                   {cityJobs.map((job) => (
                     <Link
                       key={job.id}
-                      href={`/jobs/${job.id}`}
+                      href={jobPath(job)}
                       style={{ textDecoration: "none", color: "inherit" }}
                     >
                       <div

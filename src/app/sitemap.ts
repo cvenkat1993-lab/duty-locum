@@ -2,6 +2,7 @@ import { adminDb } from "@/lib/firebase-admin";
 
 export const dynamic = 'force-dynamic';
 import { MetadataRoute } from "next";
+import { jobPath } from "@/lib/jobSlug";
 
 const CITY_SLUGS = [
   "chennai", "mumbai", "bangalore", "hyderabad", "delhi",
@@ -12,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const snapshot = await adminDb.collection("jobs").get();
 
   const jobUrls: MetadataRoute.Sitemap = snapshot.docs.map((doc) => ({
-    url: `https://dutylocum.in/jobs/${doc.id}`,
+    url: `https://dutylocum.in${jobPath({ ...(doc.data() as any), id: doc.id })}`,
     lastModified: doc.data().createdAt?.toDate?.() || new Date(),
     changeFrequency: "weekly" as const,
     priority: 0.8,
