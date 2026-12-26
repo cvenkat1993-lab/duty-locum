@@ -1,5 +1,6 @@
 import { initializeApp, getApps, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import { getAuth } from "firebase-admin/auth";
 
 // Vercel sometimes double-escapes newlines in private keys.
 // This handles both \\n (escaped) and actual newlines.
@@ -20,3 +21,4 @@ const app = !getApps().length
   : getApps()[0];
 
 export const adminDb = getFirestore(app);
+export const adminAuth = getAuth(app);

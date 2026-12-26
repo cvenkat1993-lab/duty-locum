@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { Metadata } from "next";
 import BrowseJobsClient from "./BrowseJobsClient";
 import { jobPath } from "@/lib/jobSlug";
+import { isExpiredJob, isExternalJob } from "@/lib/externalListings";
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,9 @@ export default async function BrowseJobsPage() {
     .orderBy("createdAt", "desc")
     .get();
 
-  const jobs = snapshot.docs.map((doc) => serialiseJob(doc.id, doc.data()));
+  const jobs = snapshot.docs
+    .map((doc) => serialiseJob(doc.id, doc.data()))
+    .filter((j: any) => !isExpiredJob(j));
 
   return (
     <>
@@ -59,7 +62,7 @@ export default async function BrowseJobsPage() {
         <h1>Browse Duty Locum - Doctor Jobs in India</h1>
         <p>{jobs.length} doctor job openings available across hospitals and clinics in India.</p>
         <ul>
-          {jobs.slice(0, 100).map((job: any) => (
+          {jobs.filter((j: any) => !isExternalJob(j)).slice(0, 100).map((job: any) => (
             <li key={job.id}>
               <a href={jobPath(job)}>
                 {job.title} at {job.hospitalName}

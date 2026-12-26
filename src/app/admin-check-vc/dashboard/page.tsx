@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { collection, getDocs, query, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import * as XLSX from "xlsx";
+import ExternalListingsAdmin from "@/components/admin/ExternalListingsAdmin";
 
 interface Stats {
   totalJobs: number;
@@ -24,7 +25,7 @@ export default function AdminDashboard() {
     pendingApplications: 0,
     acceptedApplications: 0,
   });
-  const [activeTab, setActiveTab] = useState<"overview" | "jobs" | "users" | "applications">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "jobs" | "users" | "applications" | "external">("overview");
   const [jobs, setJobs] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [applications, setApplications] = useState<any[]>([]);
@@ -76,6 +77,7 @@ export default function AdminDashboard() {
   const handleLogout = () => {
     sessionStorage.removeItem("adminAuth");
     sessionStorage.removeItem("adminUsername");
+    sessionStorage.removeItem("adminToken");
     router.push("/admin-check-vc");
   };
 
@@ -194,7 +196,16 @@ export default function AdminDashboard() {
           >
             📨 Applications ({stats.totalApplications})
           </div>
+          <div
+            className={`tab ${activeTab === "external" ? "tab-active" : ""}`}
+            onClick={() => setActiveTab("external")}
+          >
+            🌐 External Jobs
+          </div>
         </div>
+
+        {/* External Jobs Tab */}
+        {activeTab === "external" && <ExternalListingsAdmin />}
 
         {/* Overview Tab */}
         {activeTab === "overview" && (

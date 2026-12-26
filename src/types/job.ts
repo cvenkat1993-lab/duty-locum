@@ -11,7 +11,7 @@ export interface Job {
 
   /** Hospital details */
   hospitalName: string;
-  hospitalType: "Hospital" | "Clinic" | "Nursing Home" | "Diagnostic Center" | "Other";
+  hospitalType: "Hospital" | "Clinic" | "Nursing Home" | "Diagnostic Center" | "Medical Center" | "Other";
   pincode: string;
 
   /** Geo location (from Google Places) */
@@ -23,7 +23,8 @@ export interface Job {
   /** Hiring & contact */
   payscale?: string;
   contact?: string;      // email
-  contactNo: string;
+  /** Optional: external (sourced) listings have no contact number */
+  contactNo?: string;
 
   /** Additional info */
   remarks?: string;
@@ -35,4 +36,23 @@ export interface Job {
   recruiterId?: string;
   recruiterEmail?: string;
   createdAt?: Timestamp;
+
+  // ── External / sourced listings (all optional; missing listingType = "direct") ──
+  listingType?: "direct" | "external";
+  postedByLabel?: string;
+  sourceName?: string;
+  sourceUrl?: string;
+  applyUrl?: string;
+  applyEmail?: string;
+  applyPhone?: string;
+  /** false until the hospital confirms the listing */
+  verifiedByHospital?: boolean;
+  claimStatus?: "unclaimed" | "pending" | "claimed";
+  /** Epoch ms. Listings with a past value are treated as expired. */
+  expiresAtMs?: number;
+  importBatchId?: string;
+  importedAtMs?: number;
+  isAdminListed?: boolean;
+  externalClickCount?: number;
+  geoApprox?: boolean;
 }

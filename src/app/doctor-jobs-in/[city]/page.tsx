@@ -19,6 +19,7 @@ import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import Link from "next/link";
 import { jobPath } from "@/lib/jobSlug";
+import { isExpiredJob, isIndexableJob } from "@/lib/externalListings";
 import MapPinButton from "@/components/MapPinButton";
 import PostedByBadge from "@/components/PostedByBadge";
 
@@ -186,6 +187,7 @@ export default async function CityJobsPage({ params }: Props) {
   });
 
   const cityJobs = allJobs.filter((job) =>
+    !isExpiredJob(job) &&
     cityData.pincodePrefix.some((prefix) =>
       job.pincode?.toString().startsWith(prefix)
     )
@@ -202,7 +204,7 @@ export default async function CityJobsPage({ params }: Props) {
     name: `Duty Locum - Doctor Jobs in ${cityData.name}`,
     description: `Medical job listings in ${cityData.name}, ${cityData.state}`,
     numberOfItems: cityJobs.length,
-    itemListElement: cityJobs.slice(0, 10).map((job, index) => ({
+    itemListElement: cityJobs.filter((j) => isIndexableJob(j)).slice(0, 10).map((job, index) => ({
       "@type": "ListItem",
       position: index + 1,
       item: buildJobSchema(job),

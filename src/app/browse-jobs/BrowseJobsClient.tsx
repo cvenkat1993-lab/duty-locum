@@ -2,6 +2,7 @@
 
 import MapPinButton from "@/components/MapPinButton";
 import PostedByBadge from "@/components/PostedByBadge";
+import ExternalApplyButton from "@/components/ExternalApplyButton";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -97,7 +98,7 @@ export default function BrowseJobsClient({ initialJobs }: { initialJobs: Job[] }
     if (selectedPostedBy.length > 0) {
       filtered = filtered.filter(job => {
         const label = (job as any).postedByLabel || "Doctor";
-        const group = label === "Doctor" ? "Doctor" : "Non-Doctor";
+        const group = label === "Doctor" ? "Doctor" : label === "External" ? "External" : "Non-Doctor";
         return selectedPostedBy.includes(group);
       });
     }
@@ -591,7 +592,9 @@ function JobCard({
           )}
         </div>
 
-        {isLoggedIn ? (
+        {(job as any).listingType === "external" ? (
+          <ExternalApplyButton job={job as any} size="sm" fullWidth />
+        ) : isLoggedIn ? (
           isApplied ? (
             <div style={{ display: "flex", gap: 6 }}>
               <button
@@ -731,7 +734,9 @@ function JobCard({
 
         {/* Right: Action Button */}
         <div style={{ display: "flex", alignItems: "flex-start", paddingTop: 4 }}>
-          {isLoggedIn ? (
+          {(job as any).listingType === "external" ? (
+            <ExternalApplyButton job={job as any} size="sm" />
+          ) : isLoggedIn ? (
             isApplied ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 110 }}>
                 <button

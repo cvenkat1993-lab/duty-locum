@@ -34,10 +34,10 @@ export async function fetchJobs(): Promise<Job[]> {
   const q = query(collection(db, "jobs"), orderBy("createdAt", "desc"));
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map(doc => ({
-    id: doc.id,
-    ...doc.data(),
-  } as Job));
+  return snapshot.docs
+    .map(doc => ({ id: doc.id, ...doc.data() } as Job))
+    // hide expired external listings (jobs without expiresAtMs never expire)
+    .filter(j => !(typeof j.expiresAtMs === "number" && j.expiresAtMs < Date.now()));
 }
 
 /**
@@ -105,6 +105,15 @@ export interface Application {
  */
 export async function applyForJob(jobId: string, userId: string, recruiterId: string): Promise<{ success: boolean; message: string }> {
   const applicationId = `${jobId}_${userId}`;
+
+  // External (sourced) listings are applied for on the hospital's own site, never here.
+  const jobSnap = await getDoc(doc(db, "jobs", jobId));
+  if (jobSnap.exists()) {
+    const j: any = jobSnap.data();
+    if (j.listingType === "external") return { success: false, message: "This job is applied for on the hospital's website." };
+    if (typeof j.expiresAtMs === "number" && j.expiresAtMs < Date.now()) return { success: false, message: "This job has expired." };
+  }
+
   const appRef = doc(db, "jobApplications", applicationId);
 
   // Check if already applied

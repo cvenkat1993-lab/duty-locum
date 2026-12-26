@@ -12,6 +12,8 @@ import MapPinButton from "@/components/MapPinButton";
 import PostedByBadge from "@/components/PostedByBadge";
 import JobDetailClient from "@/components/JobDetailClient";
 import RelatedJobs from "@/components/RelatedJobs";
+import ExternalApplyButton from "@/components/ExternalApplyButton";
+import { isExpiredJob, isExternalJob, isIndexableJob } from "@/lib/externalListings";
 import { extractJobId, getCityFromPincode, jobPath } from "@/lib/jobSlug";
 
 export const dynamic = "force-dynamic";
@@ -71,7 +73,7 @@ function buildDescription(job: any, cityName: string | null): string {
     `${role} at ${where}.`,
     job.workType ? `${job.workType} position` + (job.department ? ` in ${job.department}` : "") + "." : "",
     job.payscale ? `Pay: ${job.payscale}.` : "",
-    `Apply online on ${BRAND}.`,
+    job.listingType === "external" && job.sourceName ? `Via ${job.sourceName}.` : `Apply online on ${BRAND}.`,
   ].filter(Boolean);
   let d = bits.join(" ");
   if (d.length > 158) d = d.slice(0, 155).replace(/\s+\S*$/, "") + "...";
@@ -92,6 +94,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical },
+    robots: isIndexableJob(job) ? { index: true, follow: true } : { index: false, follow: true },
     keywords: [
       `${job.title}`, `${job.department || "doctor"} jobs`,
       city ? `doctor jobs in ${city.name}` : "doctor jobs India",
@@ -115,13 +118,16 @@ export default async function JobDetailPage({ params }: Props) {
 
   const city = getCityFromPincode(job.pincode);
   const canonical = `${SITE}${canonicalPath}`;
+  const external = isExternalJob(job);
+  const expired = isExpiredJob(job);
+  const showSchema = isIndexableJob(job);
 
   // ── Related jobs: same city (by pincode prefix), excluding this one ──
   let related: any[] = [];
   let nextJob: any = null;
   try {
     const snap = await adminDb.collection("jobs").orderBy("createdAt", "desc").limit(60).get();
-    const all = snap.docs.map((d) => ({ ...(d.data() as any), id: d.id })).filter((j) => j.id !== job.id);
+    const all = snap.docs.map((d) => ({ ...(d.data() as any), id: d.id })).filter((j) => j.id !== job.id && !isExpiredJob(j));
     const prefix = String(job.pincode || "").slice(0, 3);
     const sameCity = prefix ? all.filter((j) => String(j.pincode || "").startsWith(prefix)) : [];
     const sameDept = all.filter((j) => job.department && j.department === job.department);
@@ -160,8 +166,8 @@ export default async function JobDetailPage({ params }: Props) {
       baseSalary: { "@type": "MonetaryAmount", currency: "INR", value: { "@type": "QuantitativeValue", description: job.payscale, unitText: "MONTH" } },
     }),
     identifier: { "@type": "PropertyValue", name: BRAND, value: job.id },
-    url: canonical,
-    directApply: true,
+    url: external ? (job.applyUrl || job.sourceUrl || canonical) : canonical,
+    directApply: !external,
   };
   const crumbs = [
     { name: "Home", url: SITE },
@@ -181,7 +187,7 @@ export default async function JobDetailPage({ params }: Props) {
 
   return (
     <div style={{ minHeight: "100vh", background: "#f9f9f9" }}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jobSchema) }} />
+      {showSchema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jobSchema) }} />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
 
       <Header />
@@ -192,6 +198,19 @@ export default async function JobDetailPage({ params }: Props) {
           {city && <> › <Link href={`/doctor-jobs-in/${city.slug}`}>{city.name}</Link></>}
         </nav>
 
+        {expired && (
+          <div style={{ padding: 14, background: "#fdecea", border: "1px solid #f5c6cb", borderRadius: 10, marginBottom: 16, color: "#8a1f1f" }}>
+            <strong>This opening has expired.</strong> It is no longer accepting applications. See similar open jobs below.
+          </div>
+        )}
+        {external && !expired && (
+          <div style={{ padding: 14, background: "#fff8e1", border: "1px solid #ffe082", borderRadius: 10, marginBottom: 16, color: "#6b4e00", fontSize: 14, lineHeight: 1.6 }}>
+            This opening was listed by {BRAND} from a public source{job.sourceName ? <> (<strong>{job.sourceName}</strong>)</> : null}.
+            {job.verifiedByHospital ? " The hospital has confirmed this listing." : ` ${job.hospitalName} has not verified it on ${BRAND} yet.`}
+            {" "}You apply directly with the hospital.
+            {job.sourceUrl && (<> <a href={job.sourceUrl} target="_blank" rel="nofollow noopener noreferrer">View original listing ↗</a></>)}
+          </div>
+        )}
         <h1 style={{ marginBottom: 4 }}>
           {job.title}{city ? ` in ${city.name}` : ""}
         </h1>
@@ -233,9 +252,9 @@ export default async function JobDetailPage({ params }: Props) {
           </p>
           <p style={{ fontSize: 15, lineHeight: 1.7, color: "#444" }}>
             {BRAND} connects verified doctors with hospitals and clinics across India for {dept} locum, part-time and full-time duties.
-            Create a free profile to apply directly{city ? `, or browse more ` : ""}
-            {city && <Link href={`/doctor-jobs-in/${city.slug}`}>doctor jobs in {city.name}</Link>}
-            {city ? "." : "."}
+            {external ? "Browse more " : "Create a free profile to apply directly"}{city && !external ? ", or browse more " : ""}
+            {city ? <Link href={`/doctor-jobs-in/${city.slug}`}>doctor jobs in {city.name}</Link> : external ? <Link href="/browse-jobs">doctor jobs across India</Link> : null}
+            .
           </p>
 
           <h3 style={{ fontSize: 16, margin: "16px 0 8px" }}>Quick facts</h3>
@@ -250,7 +269,13 @@ export default async function JobDetailPage({ params }: Props) {
           </dl>
         </section>
 
-        <JobDetailClient job={job} />
+        {expired ? null : external ? (
+          <div style={{ marginTop: 24 }}>
+            <ExternalApplyButton job={job} showNotice />
+          </div>
+        ) : (
+          <JobDetailClient job={job} />
+        )}
 
         <RelatedJobs cityName={city?.name ?? null} citySlug={city?.slug ?? null} jobs={related} nextJob={nextJob} />
       </div>

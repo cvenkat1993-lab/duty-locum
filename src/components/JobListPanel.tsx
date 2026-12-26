@@ -2,6 +2,7 @@
 
 import MapPinButton from "@/components/MapPinButton";
 import PostedByBadge from "@/components/PostedByBadge";
+import ExternalApplyButton from "@/components/ExternalApplyButton";
 
 import { Job } from "@/types/job";
 import { useRouter } from "next/navigation";
@@ -114,6 +115,9 @@ export default function JobListPanel({
               <p className="text-small text-muted" style={{ margin: "4px 0" }}>
                 {job.hospitalType} • {job.pincode}
               </p>
+              {(job as any).listingType === "external" && (job as any).sourceName && (
+                <p className="text-small text-muted" style={{ margin: "2px 0" }}>Via {(job as any).sourceName}</p>
+              )}
             </div>
 
             {job.department && (
@@ -168,7 +172,9 @@ export default function JobListPanel({
 
             <div className="divider" style={{ margin: "12px 0" }}></div>
 
-            {isLoggedIn ? (
+            {(job as any).listingType === "external" ? (
+              <ExternalApplyButton job={job as any} fullWidth showNotice />
+            ) : isLoggedIn ? (
               appliedJobIds.has(job.id) ? (
                 <div>
                   <button
