@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { signOut, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
@@ -134,8 +135,11 @@ export default function Header() {
 
             {/* Logo */}
             <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", color: "var(--foreground)" }}>
-              <span style={{ fontSize: 28 }}>🏥</span>
-              <span style={{ fontWeight: 700, fontSize: 18 }} className="hide-mobile">Duty Locum - Doctor Jobs</span>
+              {isMobile ? (
+                <Image src="/logo-icon.png" alt="DutyLocum" width={36} height={36} priority style={{ display: "block", height: 36, width: "auto" }} />
+              ) : (
+                <Image src="/logo.png" alt="DutyLocum - Doctor Jobs" width={162} height={36} priority style={{ display: "block", height: 36, width: "auto" }} />
+              )}
             </Link>
 
             {/* Desktop Navigation */}
