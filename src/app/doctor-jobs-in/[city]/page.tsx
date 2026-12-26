@@ -318,6 +318,8 @@ export default async function CityJobsPage({ params }: Props) {
                     <Link
                       key={job.id}
                       href={jobPath(job)}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       style={{ textDecoration: "none", color: "inherit" }}
                     >
                       <div

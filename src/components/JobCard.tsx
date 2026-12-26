@@ -8,7 +8,7 @@ interface JobCardProps {
 
 export default function JobCard({ job }: JobCardProps) {
   return (
-    <Link href={jobPath(job)} style={{ textDecoration: "none" }}>
+    <Link href={jobPath(job)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>
       <div
         style={{
           border: "1px solid #ccc",

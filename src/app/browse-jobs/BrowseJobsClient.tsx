@@ -5,7 +5,10 @@ import PostedByBadge from "@/components/PostedByBadge";
 import ExternalApplyButton from "@/components/ExternalApplyButton";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { jobPath } from "@/lib/jobSlug";
+import { cardNavProps } from "@/lib/cardNav";
 import { doc, getDoc } from "firebase/firestore";
 import { db, applyForJob } from "@/lib/firebase";
 import { Job } from "@/types/job";
@@ -357,11 +360,11 @@ export default function BrowseJobsClient({ initialJobs }: { initialJobs: Job[] }
               {/* Posted By Filter */}
               <div style={{ marginBottom: 20 }}>
                 <h4 style={{ marginBottom: 12, fontSize: 14, fontWeight: 600 }}>Posted By</h4>
-                {["Doctor", "Non-Doctor"].map(type => (
+                {["Doctor", "Non-Doctor", "External"].map(type => (
                   <label key={type} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, cursor: "pointer", fontSize: 14 }}>
                     <input type="checkbox" checked={selectedPostedBy.includes(type)}
                       onChange={() => togglePostedBy(type)} style={{ width: 16, height: 16 }} />
-                    {type === "Doctor" ? "🩺 Doctor" : "👤 Non-Doctor (HR / Admin / Recruiter / Agency)"}
+                    {type === "Doctor" ? "🩺 Doctor" : type === "External" ? "🌐 Listed from public source" : "👤 Non-Doctor (HR / Admin / Recruiter / Agency)"}
                   </label>
                 ))}
               </div>
@@ -545,14 +548,17 @@ function JobCard({
   onViewStatus: () => void;
   formatDate: (timestamp: any) => string;
 }) {
+  const router = useRouter();
+  const nav = cardNavProps(jobPath(job));
+
   if (isMobile) {
     // Ultra-compact mobile layout
     return (
-      <div className="card" style={{ padding: 12 }}>
+      <div className="card" onClick={nav.onClick} style={{ padding: 12, ...nav.style }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <h4 style={{ margin: 0, fontSize: 15, fontWeight: 600, lineHeight: 1.3 }}>
-              {job.title}
+              <Link href={jobPath(job)} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>{job.title}</Link>
             </h4>
             <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "#666", display: "flex", alignItems: "center", gap: 6 }}>
               {job.hospitalName}
@@ -646,7 +652,7 @@ function JobCard({
 
   // Compact desktop layout
   return (
-    <div className="card" style={{ padding: "12px 16px" }}>
+    <div className="card" onClick={nav.onClick} style={{ padding: "12px 16px", ...nav.style }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 20, alignItems: "start" }}>
         {/* Left: Job Info */}
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -661,7 +667,7 @@ function JobCard({
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
             }}>
-              {job.title}
+              <Link href={jobPath(job)} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>{job.title}</Link>
             </h4>
             {job.workType && (
               <span

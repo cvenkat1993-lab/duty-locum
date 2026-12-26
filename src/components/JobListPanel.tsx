@@ -5,7 +5,10 @@ import PostedByBadge from "@/components/PostedByBadge";
 import ExternalApplyButton from "@/components/ExternalApplyButton";
 
 import { Job } from "@/types/job";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { jobPath } from "@/lib/jobSlug";
+import { cardNavProps } from "@/lib/cardNav";
 import { signInWithPopup } from "firebase/auth";
 import { saveUserOnLogin } from "@/lib/saveUserOnLogin";
 import { auth, provider } from "@/lib/firebase";
@@ -92,17 +95,25 @@ export default function JobListPanel({
       </h3>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {jobs.map((job) => (
+        {jobs.map((job) => {
+          const nav = cardNavProps(jobPath(job));
+          return (
           <div
             key={job.id}
             id={`job-card-${job.id}`}
             className="card"
-            style={highlightedJobId === job.id ? {
-              border: "2px solid #1a73e8",
-              boxShadow: "0 0 0 3px rgba(26,115,232,0.15)",
-            } : {}}
+            onClick={nav.onClick}
+            style={{
+              ...nav.style,
+              ...(highlightedJobId === job.id ? {
+                border: "2px solid #1a73e8",
+                boxShadow: "0 0 0 3px rgba(26,115,232,0.15)",
+              } : {}),
+            }}
           >
-            <h4 style={{ margin: 0, marginBottom: 8 }}>{job.title}</h4>
+            <h4 style={{ margin: 0, marginBottom: 8 }}>
+              <Link href={jobPath(job)} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>{job.title}</Link>
+            </h4>
 
             <div style={{ marginBottom: 12 }}>
               <p className="font-bold" style={{ margin: "4px 0", display: "flex", alignItems: "center", gap: 6 }}>
@@ -217,7 +228,8 @@ export default function JobListPanel({
               </button>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
